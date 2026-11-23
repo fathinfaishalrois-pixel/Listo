@@ -85,3 +85,16 @@ PDF export opens a browser print view; choose **Save as PDF** in the print desti
 ## Composition Studio behavior
 
 Composition Studio now starts with one freely resizable artboard. Existing multi-artboard local workspaces are migrated to the first artboard; the previous workspace is backed up in local storage under `listo-studio-legacy-backup`. The canvas remains pannable and zoomable, and composition guides remain editable.
+
+
+## Animation libraries and Color Wheel fix
+
+This update keeps LISTO as a static HTML/CSS/JavaScript website.
+
+- GSAP + ScrollTrigger: cinematic entrance and section motion.
+- Motion: viewport reveal and restrained micro-interactions (loaded as an ES module).
+- Lenis: smooth document scrolling; nested tool panels retain native scrolling.
+- Animation enhancements are optional. If a CDN is unavailable, core tools remain usable.
+- `prefers-reduced-motion` disables the added motion layer.
+
+The Color Explorer wheel now renders its pixel buffer at the same device-pixel ratio as the canvas backing store. This prevents the spectrum from appearing undersized inside its circular canvas on high-DPI / Windows-scaled displays. Pointer coordinates and the selector continue to use CSS-pixel coordinates and the same radius.

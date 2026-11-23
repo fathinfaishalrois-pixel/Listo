@@ -1211,3 +1211,14 @@ body.light .view-ambient { background: radial-gradient(120% 90% at 50% -12%, #f7
   .recent-item { flex-wrap: wrap; gap: 8px 12px; }
   .recent-date { order: 4; width: 100%; padding-left: 2px; }
 }
+
+
+/* Smooth-scroll enhancement. Nested workspaces retain native scrolling. */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+html { scroll-padding-top: 96px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+}

@@ -61,39 +61,62 @@
     if (!wheel) return;
     const wrap = wheel.parentElement;
     const rect = wrap.getBoundingClientRect();
-    if (!rect.width) return;
-    const size = Math.round(rect.width);
+    const size = Math.round(Math.min(rect.width, rect.height || rect.width));
+    if (!size) return;
+
+    // Canvas backing pixels must scale with DPR. ImageData is written in
+    // backing-store pixels; putImageData does not apply the canvas transform.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (wheel.width !== Math.round(size * dpr)) {
-      wheel.width = Math.round(size * dpr);
-      wheel.height = Math.round(size * dpr);
+    const backingSize = Math.max(1, Math.round(size * dpr));
+    if (wheel.width !== backingSize || wheel.height !== backingSize) {
+      wheel.width = backingSize;
+      wheel.height = backingSize;
     }
-    const ctx = wheel.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const ctx = wheel.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
     wCx = size / 2;
-    wR = size / 2 - 2;
+    wR = Math.max(1, size / 2 - 1.25);
     wSize = size;
-    const img = ctx.createImageData(size, size);
-    const d = img.data;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const dx = x - wCx, dy = y - wCx;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const i = (y * size + x) * 4;
-        if (dist > wR + 1) { d[i + 3] = 0; continue; }
-        const ang = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
-        const sat = Math.min(100, dist / wR * 100);
-        const [r, g, b] = Color.hsvToRgb(ang, sat, 100);
-        d[i] = r; d[i + 1] = g; d[i + 2] = b;
-        d[i + 3] = dist > wR - 1 ? clamp((wR + 1 - dist) * 255, 0, 255) : 255;
+
+    const img = ctx.createImageData(backingSize, backingSize);
+    const pixels = img.data;
+    const pixelScale = size / backingSize;
+    const center = (backingSize - 1) / 2;
+    const radiusPx = wR / pixelScale;
+
+    for (let py = 0; py < backingSize; py++) {
+      const dy = py - center;
+      for (let px = 0; px < backingSize; px++) {
+        const dx = px - center;
+        const distPx = Math.sqrt(dx * dx + dy * dy);
+        const dist = distPx * pixelScale;
+        const index = (py * backingSize + px) * 4;
+
+        if (dist > wR + pixelScale) {
+          pixels[index + 3] = 0;
+          continue;
+        }
+
+        const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+        const saturation = clamp(dist / wR * 100, 0, 100);
+        const [red, green, blue] = Color.hsvToRgb(hue, saturation, 100);
+        pixels[index] = red;
+        pixels[index + 1] = green;
+        pixels[index + 2] = blue;
+        pixels[index + 3] = clamp((radiusPx + 0.5 - distPx) * 255, 0, 255);
       }
     }
+
     ctx.putImageData(img, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.beginPath();
-    ctx.arc(wCx, wCx, wR - 0.5, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,.3)';
+    ctx.arc(wCx, wCx, wR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.48)';
     ctx.lineWidth = 1;
     ctx.stroke();
+
     wDirty = false;
     renderKnob();
   }
@@ -798,6 +821,13 @@
     });
 
     window.addEventListener('resize', () => { wDirty = true; if (Router.current === 'colors') drawWheel(); });
+  if (wheel && 'ResizeObserver' in window) {
+    const wheelObserver = new ResizeObserver(() => {
+      wDirty = true;
+      if (Router.current === 'colors') drawWheel();
+    });
+    wheelObserver.observe(wheel.parentElement);
+  }
   }
 
   /* ------------------------------------------------------------ seed intake */
