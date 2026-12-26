@@ -918,8 +918,18 @@
         const px = clamp(val, 16, 20000);
         if (ab.ratioLock) {
           const ratio = ab.w / ab.h;
-          if (kind === 'w') { ab.w = px; ab.h = Math.round(px / ratio); }
-          else { ab.h = px; ab.w = Math.round(px * ratio); }
+          if (kind === 'w') {
+            // Keep both dimensions inside the artboard limits without breaking the locked ratio.
+            const minW = Math.max(16, Math.ceil(16 * ratio));
+            const maxW = Math.min(20000, Math.floor(20000 * ratio));
+            ab.w = clamp(px, minW, maxW);
+            ab.h = Math.round(ab.w / ratio);
+          } else {
+            const minH = Math.max(16, Math.ceil(16 / ratio));
+            const maxH = Math.min(20000, Math.floor(20000 / ratio));
+            ab.h = clamp(px, minH, maxH);
+            ab.w = Math.round(ab.h * ratio);
+          }
         } else if (kind === 'w') ab.w = px; else ab.h = px;
         refreshAb(ab);
         if (insp.abRatio) insp.abRatio.textContent = Color.ratioText(ab.w, ab.h);
